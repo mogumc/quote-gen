@@ -17,7 +17,7 @@
     </header>
 
     <el-card shadow="never" class="sheet">
-      <!-- 抬头信息：标题 + 项目名称 + 日期 -->
+      <!-- 抬头信息：标题 + 项目名称 + 日期 + 可选的公司信息/注脚 -->
       <div class="sheet-head">
         <div class="meta-fields">
           <div class="field-item">
@@ -30,7 +30,17 @@
           </div>
           <div class="field-item">
             <span class="field-label">日期</span>
-            <el-date-picker v-model="quote.date" type="date" value-format="YYYY-MM-DD" />
+            <el-date-picker v-model="quote.date" type="date" value-format="YYYY-MM-DD" style="width: 220px" />
+          </div>
+          <div class="field-item">
+            <span class="field-label">公司信息（选填）</span>
+            <el-input v-model="quote.company" type="textarea" :rows="1" resize="none"
+              placeholder="公司名称、联系方式等，显示在 PDF 标题下方" style="width: 360px" />
+          </div>
+          <div class="field-item">
+            <span class="field-label">注脚（选填）</span>
+            <el-input v-model="quote.footer" type="textarea" :rows="1" resize="none"
+              placeholder="显示在 PDF 表格底部，支持换行" style="width: 240px" />
           </div>
         </div>
       </div>
@@ -84,10 +94,6 @@
         <el-button type="primary" plain :icon="Plus" @click="addRow">添加项目</el-button>
       </div>
     </el-card>
-
-    <footer class="page-footer">
-      技术栈：Go + gofpdf 生成 A4 横版 PDF，前端 Vue 3 + Element Plus
-    </footer>
   </div>
 </template>
 
@@ -112,8 +118,10 @@ function newItem() {
 function defaultQuote() {
   return {
     title: '报  价  单',
+    company: '',
     projectName: '',
     date: todayStr(),
+    footer: '',
     items: Array.from({ length: DEFAULT_ITEMS }, newItem)
   }
 }
@@ -216,8 +224,10 @@ function applyImport(data) {
   }
   const clean = {
     title: typeof data.title === 'string' && data.title ? data.title : '报  价  单',
+    company: typeof data.company === 'string' ? data.company : '',
     projectName: typeof data.projectName === 'string' ? data.projectName : '',
     date: typeof data.date === 'string' && data.date ? data.date : todayStr(),
+    footer: typeof data.footer === 'string' ? data.footer : '',
     items: data.items
       .filter((it) => it && typeof it === 'object')
       .map((it) => ({
@@ -289,9 +299,9 @@ body {
 }
 .meta-fields {
   display: flex;
-  gap: 16px;
+  flex-wrap: wrap;
+  gap: 10px 12px;
   align-items: flex-end;
-  white-space: nowrap;
 }
 .field-item {
   display: flex;
@@ -330,12 +340,5 @@ body {
   font-size: 26px;
   color: #c0392b;
   margin: 0 10px;
-}
-
-.page-footer {
-  text-align: center;
-  color: #a0a8b4;
-  font-size: 12px;
-  margin-top: 24px;
 }
 </style>

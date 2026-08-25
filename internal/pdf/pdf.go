@@ -21,11 +21,14 @@ type Item struct {
 	Remark   string  `json:"remark"`
 }
 
-// Quote 报价单整体（标题 / 项目名称 / 日期 / 明细）
+// Quote 报价单整体（标题 / 公司信息 / 项目名称 / 日期 / 注脚 / 明细）
+// Company、Footer 为可选字段，留空则对应区域不渲染
 type Quote struct {
 	Title       string `json:"title"`
+	Company     string `json:"company"`
 	ProjectName string `json:"projectName"`
 	Date        string `json:"date"`
+	Footer      string `json:"footer"`
 	Items       []Item `json:"items"`
 }
 
@@ -139,6 +142,27 @@ func Generate(q Quote, fonts Fonts) (out []byte, err error) {
 	f.SetFont("zh", "B", fontSize)
 	drawTotalRow(f, total)
 
+	// 注脚（可选）：表格底部、合计行下方，左对齐，支持多行；留空则不渲染
+	if strings.TrimSpace(q.Footer) != "" {
+		var lines []string
+		for _, ln := range strings.Split(q.Footer, "\n") {
+			if strings.TrimSpace(ln) != "" {
+				lines = append(lines, ln)
+			}
+		}
+		// 空间不足则换页再渲染，避免注脚压到页脚
+		if f.GetY()+float64(len(lines))*6+8 > pageBreakY {
+			f.AddPage()
+		}
+		f.Ln(6)
+		f.SetFont("zh", "", 9)
+		f.SetTextColor(120, 120, 120)
+		for _, ln := range lines {
+			f.CellFormat(pageW-2*margin, 6, fit(ln, pageW-2*margin, 9), "", 1, "L", false, 0, "")
+		}
+		f.SetTextColor(0, 0, 0)
+	}
+
 	var buf bytes.Buffer
 	if err := f.Output(&buf); err != nil {
 		return nil, err
@@ -154,6 +178,18 @@ func drawHead(f *fpdf.Fpdf, q Quote) {
 	f.SetY(margin)
 	f.CellFormat(pageW-2*margin, 14, q.Title, "", 1, "C", false, 0, "")
 	f.Ln(2)
+
+	// 公司信息（可选）：标题下方居中，支持多行，留空则不渲染
+	if strings.TrimSpace(q.Company) != "" {
+		f.SetFont("zh", "", 11)
+		for _, ln := range strings.Split(q.Company, "\n") {
+			if strings.TrimSpace(ln) == "" {
+				continue
+			}
+			f.CellFormat(pageW-2*margin, 6, fit(ln, pageW-2*margin, 11), "", 1, "C", false, 0, "")
+		}
+		f.Ln(3)
+	}
 
 	// 项目名称（左） / 日期（右）
 	half := (pageW - 2*margin) / 2
